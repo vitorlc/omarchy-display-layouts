@@ -1,0 +1,21 @@
+{
+  "title": "Displays",
+  "layout": "Layout",
+  "layout.laptopOnly": "Laptop only",
+  "layout.externalOnly": "External only",
+  "layout.extend": "Extend both",
+  "layout.mirror": "Mirror",
+  "external": "External display",
+  "resolution": "Resolution",
+  "position": "Position",
+  "position.left": "Left of laptop",
+  "position.right": "Right of laptop",
+  "lid": "Laptop lid",
+  "lid.close": "Lid close",
+  "lid.ignore": "Keep running",
+  "lid.suspend": "Suspend",
+  "unknown": "Unknown",
+  "noActive": "No active display",
+  "back": "Back",
+  "connectExternal": "Connect an external display to unlock more layouts."
+}

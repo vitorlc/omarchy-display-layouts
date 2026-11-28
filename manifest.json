@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "display.layouts",
+  "name": "Display Layouts",
+  "version": "1.1.0",
+  "author": "vitorlc",
+  "description": "Quick layout presets and lid controls to complement system display settings",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Display Layouts",
+    "description": "Switch laptop-only, external-only, extended and mirrored layouts; change the external display's resolution and position",
+    "category": "System",
+    "allowMultiple": false
+  }
+}

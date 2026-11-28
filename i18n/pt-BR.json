@@ -1,0 +1,21 @@
+{
+  "title": "Telas",
+  "layout": "Layout",
+  "layout.laptopOnly": "Só o notebook",
+  "layout.externalOnly": "Só o monitor externo",
+  "layout.extend": "Estender as duas",
+  "layout.mirror": "Espelhar",
+  "external": "Monitor externo",
+  "resolution": "Resolução",
+  "position": "Posição",
+  "position.left": "À esquerda do notebook",
+  "position.right": "À direita do notebook",
+  "lid": "Tampa do notebook",
+  "lid.close": "Fechar a tampa",
+  "lid.ignore": "Continuar ligado",
+  "lid.suspend": "Suspender",
+  "unknown": "Desconhecida",
+  "noActive": "Nenhuma tela ativa",
+  "back": "Voltar",
+  "connectExternal": "Conecte um monitor externo para usar os outros layouts."
+}
