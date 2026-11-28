@@ -1,19 +1,37 @@
 # Display Layouts for Omarchy
 
-A compact display switcher that complements Omarchy’s built-in display settings and follows your theme. Scaling stays in the system display controls. Choose a layout from illustrated cards, adjust your external display, and control what happens when you close your laptop.
+**Close your laptop. Keep working on your external monitor.**
 
-![Displays panel](preview.png)
+Display Layouts adds quick layout switching, external monitor controls, and a **Keep running** lid option to your Omarchy bar. Use your laptop at a desk with an external display, keyboard, and mouse, then switch back to the laptop screen when you need it.
+
+It complements Omarchy’s built-in display settings, with native theme colors and a dedicated two-monitor icon. Scaling stays in the system display controls.
+
+![Display Layouts panel with layout cards, external display controls, and the laptop lid option](preview.png)
 
 *Preview rendered with example monitor data and the local Omarchy theme.*
 
-## Features
+## Work with the laptop closed
 
-- Laptop-only, external-only, extended, and mirrored layout shortcuts.
-- The current layout is highlighted with a checkmark, based on live monitor state. It refreshes when opened, after an action, and every five seconds while open. Unsupported configurations have no selected card.
-- External monitor resolution picker and left/right positioning.
-- Keep running or suspend when the laptop lid closes.
-- English and Brazilian Portuguese, switching with the shell language.
-- Native theme colors, focus surfaces, and keyboard navigation.
+1. Connect your external monitor, keyboard, and mouse.
+2. Open **Display Layouts** from the two-monitor icon in the bar.
+3. Choose **External only** to use the external monitor and turn off the laptop display.
+4. Under **Laptop lid**, set **Lid close** to **Keep running**.
+5. Close the lid and continue working on your external monitor.
+
+You can still open the panel from the external screen to change its resolution or choose a different layout. Reopen the laptop and choose **Laptop only** to return to its built-in screen.
+
+**The lid preference is separate from the display layout.** Switching layouts does not turn off **Keep running**. Choose **Suspend** under **Laptop lid** when you want to restore the system’s normal lid-close behavior. Whether that policy suspends the laptop depends on your system settings.
+
+## Control your external display
+
+- **Resolution:** open the available resolutions and select the one to apply.
+- **Position:** place the external display to the left or right of the active laptop screen.
+- **Layout:** choose laptop-only, external-only, extended, or mirrored output from illustrated cards.
+- **Current layout:** a highlighted card and checkmark show the layout reported by the system, rather than the last button clicked.
+
+**Current scope: one laptop and one external monitor.** If several external monitors are connected, the plugin controls only the first external output. It is not a full multi-monitor arrangement editor.
+
+The panel refreshes when opened, after an action, and every five seconds while open. Configurations that do not match one of the four presets have no selected card. English and Brazilian Portuguese follow the shell language.
 
 ## Requirements
 
@@ -25,7 +43,7 @@ Omarchy with its Quickshell shell, the Lua-based Hyprland `hyprctl eval` API, an
 omarchy plugin add https://github.com/vitorlc/omarchy-display-layouts --enable
 ```
 
-## Install from a local checkout
+### Install from a local checkout
 
 ```bash
 mkdir -p ~/.config/omarchy/plugins/display.layouts
@@ -34,14 +52,15 @@ cp -R i18n ~/.config/omarchy/plugins/display.layouts/
 omarchy plugin enable display.layouts
 ```
 
+## Keyboard controls
 
-## Use
+Use arrow keys to move through available actions and Enter to activate; Escape closes the resolution picker or panel. Press R to refresh. Tab switches panels. Right-click the bar icon to refresh the monitor state.
 
-Click the monitor icon in the bar. Use arrow keys to move through available actions and Enter to activate; Escape closes the resolution picker or panel. Press R to refresh. Tab switches panels. Right-click the bar icon to refresh the monitor state.
+## How changes are applied
 
 Resolution opens a list before applying a choice. Position cycles immediately. Display changes are runtime-only and last until Hyprland reloads its configuration or you log out. **Extend both reloads the Hyprland configuration**, restoring the layout defined there; that configuration must enable both displays in an extended arrangement.
 
-“Keep running” installs and enables `~/.config/systemd/user/omarchy-lid-ignore.service`. It uses systemd's lid-switch inhibitor and persists across shell reloads. Selecting “Suspend” removes that inhibitor and restores the system's normal lid policy; whether the machine suspends depends on that policy.
+“Keep running” installs and enables `~/.config/systemd/user/omarchy-lid-ignore.service`. It uses systemd's lid-switch inhibitor and persists across shell reloads. This prevents lid-close handling; it does not disable idle suspension or other power-management policies. Selecting “Suspend” removes that inhibitor and restores the system's normal lid policy; whether the machine suspends depends on that policy.
 
 ## Remove
 
