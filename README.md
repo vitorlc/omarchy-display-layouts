@@ -20,7 +20,7 @@ It complements Omarchy’s built-in display settings, with native theme colors a
 
 You can still open the panel from the external screen to change its resolution or choose a different layout. Reopen the laptop and choose **Laptop only** to return to its built-in screen.
 
-**The lid preference is separate from the display layout.** Switching layouts does not turn off **Keep running**. Choose **Suspend** under **Laptop lid** when you want to restore the system’s normal lid-close behavior. Whether that policy suspends the laptop depends on your system settings.
+**The lid preference is separate from the display layout.** Switching layouts does not turn off **Keep running**. Choose **System default** under **Laptop lid** when you want to restore the system’s normal lid-close behavior. Whether that policy suspends the laptop depends on your system settings. **Keep running is temporary:** disabling, removing, or reloading the plugin—or restarting the shell—releases the inhibitor. Enable it again when needed.
 
 ## Control your external display
 
@@ -35,7 +35,7 @@ The panel refreshes when opened, after an action, and every five seconds while o
 
 ## Requirements
 
-Omarchy with its Quickshell shell, the Lua-based Hyprland `hyprctl eval` API, and systemd. This plugin is designed for a laptop and **one external monitor**; only the first external output is controlled. It does not support older Hyprland releases that lack the Lua monitor API.
+Omarchy with its Quickshell shell, the Lua-based Hyprland `hyprctl eval` API, systemd, and Python 3 (standard library only). This plugin is designed for a laptop and **one external monitor**; only the first external output is controlled. It does not support older Hyprland releases that lack the Lua monitor API.
 
 ## Install
 
@@ -47,7 +47,7 @@ omarchy plugin add https://github.com/vitorlc/omarchy-display-layouts --enable
 
 ```bash
 mkdir -p ~/.config/omarchy/plugins/display.layouts
-cp Panel.qml Model.js manifest.json lid-ignore.service ~/.config/omarchy/plugins/display.layouts/
+cp Panel.qml Model.js LidService.qml lid-session.sh monitor-session.py manifest.json ~/.config/omarchy/plugins/display.layouts/
 cp -R i18n ~/.config/omarchy/plugins/display.layouts/
 omarchy plugin enable display.layouts
 ```
@@ -58,35 +58,51 @@ Use arrow keys to move through available actions and Enter to activate; Escape c
 
 ## How changes are applied
 
-Resolution opens a list before applying a choice. Position cycles immediately. Display changes are runtime-only and last until Hyprland reloads its configuration or you log out. **Extend both reloads the Hyprland configuration**, restoring the layout defined there; that configuration must enable both displays in an extended arrangement.
+Resolution opens a list before applying a choice. Position cycles immediately. **Extend both reloads the Hyprland configuration**, restoring the layout defined there; that configuration must enable both displays in an extended arrangement.
 
-“Keep running” installs and enables `~/.config/systemd/user/omarchy-lid-ignore.service`. It uses systemd's lid-switch inhibitor and persists across shell reloads. This prevents lid-close handling; it does not disable idle suspension or other power-management policies. Selecting “Suspend” removes that inhibitor and restores the system's normal lid policy; whether the machine suspends depends on that policy.
+Before the first monitor change, a shared session helper saves the current monitor state **in memory**. Disabling, removing, or reloading the plugin closes the helper's input pipe and restores that saved layout: enabled outputs, resolution, refresh rate, scale, position, rotation, and mirroring. The snapshot is taken before the first change in that plugin session, not before every click. Later changes made through other display tools may therefore be replaced when this original state is restored.
+
+Restoration reloads Hyprland to clear runtime mirroring, then reapplies the saved monitor geometry. That reload also reapplies your saved Hyprland configuration. Disconnected monitors are skipped. If no originally active monitor is still connected, the helper leaves the remaining display alone. Restoration is best-effort if the compositor is unavailable or rejects a mode; it cannot recreate disconnected hardware.
+
+**No user configuration files are overwritten, renamed, or deleted during normal use.** The lid control holds a temporary systemd inhibitor instead of installing a service. It does not disable idle suspension or other power-management policies. If the system already has another lid inhibitor, removing this plugin leaves that inhibitor untouched.
 
 ## Remove
-
-First choose “Suspend” under Laptop lid to remove the inhibitor, then:
 
 ```bash
 omarchy plugin remove display.layouts
 ```
 
-If the plugin was already removed while “Keep running” was active:
+Omarchy unloads the plugin, releasing its lid inhibitor and triggering restoration of the saved monitor state. There is no persistent service or settings file to clean up in version 1.2.0 and later. A shell reload also ends this temporary session.
+
+### Upgrading from 1.1.0
+
+Older versions installed `omarchy-lid-ignore.service`. Run this once **from a terminal in your desktop session**, from this repository, before installing the new version:
 
 ```bash
-systemctl --user disable --now omarchy-lid-ignore.service
-rm -f ~/.config/systemd/user/omarchy-lid-ignore.service
-systemctl --user daemon-reload
+bash migrations/disable-legacy-lid.sh
 ```
+
+The migration accepts only the exact legacy unit shipped by this plugin. It refuses symlinks and modified units, stops and disables the old service, then **moves its file into a uniquely named backup directory** under `${XDG_STATE_HOME:-~/.local/state}/display-layouts/backups/`. It prints the backup path. No existing backup is overwritten. If an older version had already overwritten a custom unit, this migration cannot recover that lost original file.
+
+Then install the local checkout using the commands above and reload it:
+
+```bash
+omarchy-shell shell rescanPlugins
+```
+
+To reverse the legacy migration deliberately, copy the backed-up unit to its former path **only if that path is still unused**, run `systemctl --user daemon-reload`, and enable `omarchy-lid-ignore.service` again. Doing so restores the old persistent override, not the pre-plugin system policy.
 
 ## Validate
 
 ```bash
 node Model.test.js
 node Panel.test.cjs
+python3 monitor-session.test.py
+node LidService.test.cjs
 omarchy plugin validate .
 ```
 
-No network requests, telemetry, or additional packages. The plugin reads monitor state through `hyprctl` and invokes `hyprctl` or the user systemd manager only for its controls.
+No network requests or telemetry. The lifecycle test runs the actual QML service with a simulated compositor and inhibitor; physical monitor switching and the desktop’s real lid policy still require a live-session check.
 
 ## License
 

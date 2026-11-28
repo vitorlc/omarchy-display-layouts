@@ -24,14 +24,10 @@ Panel {
   property var displays: []
   property int cursor: -1
   property bool cursorActive: false
-  property var pending: []
-  property bool lidIgnored: false
+  readonly property var lidService: bar && bar.shell ? bar.shell.serviceFor("display.layouts") : null
+  readonly property bool lidIgnored: lidService ? lidService.active : false
   property bool resolutionPicker: false
   property string resolutionOutput: ""
-
-  readonly property string lidUnitName: "omarchy-lid-ignore.service"
-  readonly property string lidUnitPath: Quickshell.env("HOME") + "/.config/systemd/user/" + lidUnitName
-  readonly property string lidUnitSource: String(Qt.resolvedUrl("lid-ignore.service")).replace("file://", "")
 
   readonly property string activeLayout: Model.currentLayout(displays)
   readonly property var internalDisplay: Model.findInternal(displays)
@@ -75,7 +71,7 @@ Panel {
       out.push({ key: "resolution", section: "display", label: strings.t("resolution"), value: resolutionText(external), enabled: resolutions.length > 1 })
       out.push({ key: "position", section: "display", label: strings.t("position"), value: positionText(external), enabled: !!(internal && !internal.disabled) })
     }
-    out.push({ key: "lid", section: "lid", label: strings.t("lid.close"), value: lidIgnored ? strings.t("lid.ignore") : strings.t("lid.suspend"), enabled: true })
+    out.push({ key: "lid", section: "lid", label: strings.t("lid.close"), value: lidIgnored ? strings.t("lid.ignore") : strings.t("lid.suspend"), enabled: !!lidService && !lidService.busy })
     for (var i = 0; i < out.length; i++) out[i].index = i
     return out
   }
@@ -93,26 +89,14 @@ Panel {
 
   function refresh() {
     if (!stateProc.running) stateProc.running = true
-    refreshLid()
   }
 
-  function refreshLid() {
-    if (!lidStateProc.running) lidStateProc.running = true
-  }
-
-  // The inhibitor unit lives outside the plugin so it survives shell and
-  // plugin reloads: the plugin only installs, enables or removes it.
   function toggleLid() {
-    var script = lidIgnored
-      ? 'systemctl --user disable --now "$3"; rm -f "$2"; systemctl --user daemon-reload'
-      : 'install -Dm644 "$1" "$2" && systemctl --user daemon-reload && systemctl --user enable --now "$3"'
-    runCommands([["bash", "-c", script, "lid", lidUnitSource, lidUnitPath, lidUnitName]])
+    if (lidService) lidService.toggle()
   }
 
   function runCommands(commands) {
-    if (!commands || commands.length === 0) return
-    pending = pending.concat(commands)
-    runNext()
+    if (lidService && commands && commands.length) lidService.runCommands(commands)
   }
 
   function enqueue(expressions) {
@@ -120,16 +104,6 @@ Panel {
     for (var i = 0; i < expressions.length; i++)
       if (expressions[i]) commands.push(["hyprctl", "eval", expressions[i]])
     runCommands(commands)
-  }
-
-  // One hyprctl at a time: a preset may need to enable one display before it
-  // disables the other, and Hyprland must see that order.
-  function runNext() {
-    if (actionProc.running || pending.length === 0) return
-    var command = pending[0]
-    pending = pending.slice(1)
-    actionProc.command = command
-    actionProc.running = true
   }
 
   function laptopOnly() {
@@ -432,6 +406,28 @@ Panel {
             fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
           }
 
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: strings.t("lid.temporary")
+            color: Commons.Color.foreground
+            opacity: 0.65
+            font.family: Style.font.family
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+
+          Text {
+            width: parent.width
+            visible: !!root.lidService && root.lidService.error !== ""
+            textFormat: Text.PlainText
+            text: strings.t("lid.error")
+            color: Commons.Color.urgent
+            font.family: Style.font.family
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+
           Repeater {
             model: root.lidRows
 
@@ -614,20 +610,9 @@ Panel {
     }
   }
 
-  Process {
-    id: lidStateProc
-    command: ["systemctl", "--user", "is-active", "--quiet", root.lidUnitName]
-    onExited: function(exitCode) { root.lidIgnored = exitCode === 0 }
-  }
-
-  Process {
-    id: actionProc
-    stdout: StdioCollector { waitForEnd: true }
-    onRunningChanged: {
-      if (running) return
-      if (root.pending.length > 0) root.runNext()
-      else refreshTimer.restart()
-    }
+  Connections {
+    target: root.lidService
+    function onMonitorsChanged() { refreshTimer.restart() }
   }
 
   Timer {
