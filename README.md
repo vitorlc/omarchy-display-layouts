@@ -6,9 +6,16 @@ Display Layouts adds quick layout switching, external monitor controls, and a **
 
 It complements Omarchy’s built-in display settings, with native theme colors and a dedicated two-monitor icon. Scaling stays in the system display controls.
 
-![Display Layouts panel with layout cards, external display controls, and the laptop lid option](preview.png)
+![Display Layouts for Omarchy: laptop-only, external-only, extended, and mirrored layouts](preview.png)
 
-*Preview rendered with example monitor data and the local Omarchy theme.*
+<details>
+<summary>View the plugin panel</summary>
+
+![Display Layouts panel with layout cards, external display controls, and the laptop lid option](panel-screenshot.png)
+
+*Panel rendered with example monitor data and the local Omarchy theme.*
+
+</details>
 
 ## Work with the laptop closed
 
