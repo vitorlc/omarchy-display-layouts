@@ -19,5 +19,6 @@
   "back": "Back",
   "connectExternal": "Connect an external display to unlock more layouts.",
   "lid.temporary": "Keep running lasts until the plugin or shell is reloaded, disabled, or removed.",
-  "lid.error": "Could not apply a change. Check the shell logs."
+  "lid.error": "Could not apply a change. Check the shell logs.",
+  "command.error": "Could not apply the display change. Check the Hyprland logs."
 }

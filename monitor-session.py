@@ -9,7 +9,7 @@ import sys
 
 def hyprctl(*args):
     result = subprocess.run(['hyprctl', *args], capture_output=True, text=True, timeout=5)
-    if result.returncode or (args[0] in ('eval', 'reload') and result.stdout.strip().lower() != 'ok'):
+    if result.returncode:
         raise RuntimeError(result.stderr.strip() or result.stdout.strip() or 'hyprctl failed')
     return result.stdout
 
@@ -40,7 +40,9 @@ def rule(monitor, **fields):
 def geometry(m):
     width = number(m.get('width'), 1, 65536)
     height = number(m.get('height'), 1, 65536)
-    rate = number(m.get('refreshRate'), 1, 2000)
+    # hyprctl reports refreshRate in millihertz (e.g. 59940); monitor rules use Hz.
+    rate_raw = number(m.get('refreshRate'), 1000, 200000)
+    rate = format(float(rate_raw) / 1000, '.10g')
     x = number(m.get('x'), -1000000, 1000000)
     y = number(m.get('y'), -1000000, 1000000)
     scale = float(number(m.get('scale'), 0.25, 8))

@@ -28,6 +28,8 @@ Panel {
   readonly property bool lidIgnored: lidService ? lidService.active : false
   property bool resolutionPicker: false
   property string resolutionOutput: ""
+  property string actionError: ""
+  property var commandQueue: []
 
   readonly property string activeLayout: Model.currentLayout(displays)
   readonly property var internalDisplay: Model.findInternal(displays)
@@ -96,7 +98,17 @@ Panel {
   }
 
   function runCommands(commands) {
-    if (lidService && commands && commands.length) lidService.runCommands(commands)
+    if (!commands || !commands.length) return
+    actionError = ""
+    commandQueue = commandQueue.concat(commands)
+    runNextCommand()
+  }
+
+  function runNextCommand() {
+    if (commandProc.running || !commandQueue.length) return
+    commandProc.command = commandQueue[0]
+    commandQueue = commandQueue.slice(1)
+    commandProc.running = true
   }
 
   function enqueue(expressions) {
@@ -166,7 +178,6 @@ Panel {
     for (var i = 0; i < resolutions.length; i++) {
       if (resolutions[i].mode !== mode) continue
       enqueue([Model.monitorEval(resolutionOutput, { mode: mode })])
-      closeResolutions()
       return
     }
   }
@@ -419,9 +430,9 @@ Panel {
 
           Text {
             width: parent.width
-            visible: !!root.lidService && root.lidService.error !== ""
+            visible: root.actionError !== ""
             textFormat: Text.PlainText
-            text: strings.t("lid.error")
+            text: root.actionError
             color: Commons.Color.urgent
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
@@ -602,17 +613,24 @@ Panel {
   }
 
   Process {
+    id: commandProc
+    stdout: StdioCollector { waitForEnd: true }
+    stderr: StdioCollector { waitForEnd: true }
+    onExited: function(exitCode) {
+      if (exitCode !== 0) root.actionError = stderr.text.trim() || strings.t("command.error")
+      if (root.resolutionPicker && root.commandQueue.length === 0) root.closeResolutions()
+      if (root.commandQueue.length) root.runNextCommand()
+      else refreshTimer.restart()
+    }
+  }
+
+  Process {
     id: stateProc
     command: ["hyprctl", "monitors", "all", "-j"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.displays = Model.parseDisplays(text)
     }
-  }
-
-  Connections {
-    target: root.lidService
-    function onMonitorsChanged() { refreshTimer.restart() }
   }
 
   Timer {

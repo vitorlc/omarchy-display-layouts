@@ -19,5 +19,6 @@
   "back": "Voltar",
   "connectExternal": "Conecte um monitor externo para usar os outros layouts.",
   "lid.temporary": "Continuar ligado vale até recarregar, desativar ou remover o plugin, ou reiniciar o shell.",
-  "lid.error": "Não foi possível aplicar uma alteração. Confira os logs do shell."
+  "lid.error": "Não foi possível aplicar uma alteração. Confira os logs do shell.",
+  "command.error": "Não foi possível aplicar a alteração da tela. Confira os logs do Hyprland."
 }
