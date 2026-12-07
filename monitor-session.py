@@ -40,9 +40,8 @@ def rule(monitor, **fields):
 def geometry(m):
     width = number(m.get('width'), 1, 65536)
     height = number(m.get('height'), 1, 65536)
-    # hyprctl reports refreshRate in millihertz (e.g. 59940); monitor rules use Hz.
-    rate_raw = number(m.get('refreshRate'), 1000, 200000)
-    rate = format(float(rate_raw) / 1000, '.10g')
+    # Hyprland reports refreshRate in Hz, including fractional modes.
+    rate = number(m.get('refreshRate'), 1, 2000)
     x = number(m.get('x'), -1000000, 1000000)
     y = number(m.get('y'), -1000000, 1000000)
     scale = float(number(m.get('scale'), 0.25, 8))
@@ -87,9 +86,9 @@ def restore(state):
             hyprctl('eval', rule(m, disabled=True))
 
 
-def emit(message):
+def emit(ok, error=None):
     try:
-        print(message, flush=True)
+        print(json.dumps(dict(ok=ok, error=error)), flush=True)
     except BrokenPipeError:
         pass  # Unload closes stdout too; restoration must still complete.
 
@@ -112,10 +111,10 @@ def main():
                     original = snapshot()
                 for command in commands:
                     hyprctl(*command[1:])
-                emit('done')
+                emit(True)
             except (ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
                 print(str(error), file=sys.stderr, flush=True)
-                emit('error')
+                emit(False, str(error)[:400])
     finally:
         if original is not None:
             try:

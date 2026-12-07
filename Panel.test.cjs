@@ -5,7 +5,7 @@ const base = __dirname + '/';
 const source = fs.readFileSync(base + 'Panel.qml', 'utf8');
 const functions = [...source.matchAll(/^  function \w+\([^\n]*\) \{[\s\S]*?^  \}/gm)].map(m => m[0]).join('\n');
 const commands = [];
-const ctx = vm.createContext({Model: require(base + 'Model.js'), externalDisplay: {name:'DP-1',width:1920,height:1080}, resolutions:[{label:'1920×1080',mode:'1920x1080@60'},{label:'1280×720',mode:'1280x720@60'}], cursor: -1, cursorActive:false, resolutionPicker:false, resolutionOutput:'', strings:{t:k=>k}});
+const ctx = vm.createContext({Model: require(base + 'Model.js'), externalDisplay: {name:'DP-1',width:1920,height:1080}, resolutions:[{label:'1920×1080',mode:'1920x1080@60'},{label:'1280×720',mode:'1280x720@60'}], cursor: -1, cursorActive:false, resolutionPicker:false, resolutionOutput:'', lidService:null, lidIgnored:false, strings:{t:k=>k}});
 vm.runInContext(functions, ctx);
 ctx.enqueue = x => commands.push(...x);
 ctx.activate('resolution');
@@ -47,3 +47,29 @@ ctx.toggleLid();
 assert.equal(lidToggles, 1);
 assert.equal(ctx.buildRows().find(row => row.key === 'lid').enabled, false);
 console.log('Lid service delegation checks passed');
+
+// Commands that change monitor state must use the service that owns the snapshot.
+const routeCtx = vm.createContext({
+  Model: require(base + 'Model.js'),
+  internalDisplay: {name: 'eDP-1', disabled: false},
+  externalDisplay: {name: 'DP-1', disabled: true},
+  actionError: '',
+  strings: {t: key => key},
+});
+const batches = [];
+routeCtx.lidService = {runCommands: batch => batches.push(JSON.parse(JSON.stringify(batch)))};
+vm.runInContext(functions, routeCtx);
+routeCtx.externalOnly();
+routeCtx.extendBoth();
+assert.deepEqual(batches, [
+  [
+    ['hyprctl', 'eval', 'hl.monitor({ output = "DP-1", disabled = false })'],
+    ['hyprctl', 'eval', 'hl.monitor({ output = "eDP-1", disabled = true })'],
+  ],
+  [['hyprctl', 'reload']],
+]);
+routeCtx.lidService = null;
+routeCtx.externalOnly();
+assert.equal(routeCtx.actionError, 'command.error');
+assert.equal(batches.length, 2);
+console.log('Display changes use the snapshot service');

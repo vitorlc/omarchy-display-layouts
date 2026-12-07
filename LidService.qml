@@ -6,13 +6,15 @@ Item {
   id: root
   property bool active: false
   property string error: ""
+  property string monitorError: ""
+  property bool monitorReady: false
   property var pendingCommands: []
   signal monitorsChanged()
 
   function runCommands(commands) {
     pendingCommands = pendingCommands.concat([commands])
     if (!monitorSession.running) monitorSession.running = true
-    else flushCommands()
+    else if (monitorReady) flushCommands()
   }
 
   function flushCommands() {
@@ -57,18 +59,31 @@ Item {
     command: ["bash", "-c", 'python3 "$1" <&0 & wait', "display-layouts",
       decodeURIComponent(String(Qt.resolvedUrl("monitor-session.py"))).replace("file://", "")]
     stdinEnabled: true
-    onStarted: root.flushCommands()
+    onStarted: {
+      root.monitorReady = true
+      root.flushCommands()
+    }
     stdout: SplitParser {
       onRead: function(data) {
-        if (data === "error") root.error = "Unable to change the monitor layout."
+        try {
+          const result = JSON.parse(data)
+          root.monitorError = result.ok ? "" : (result.error || "Unable to change the monitor layout.")
+        } catch (e) {
+          root.monitorError = "Unexpected response from the monitor session."
+        }
         root.monitorsChanged()
       }
     }
     stderr: StdioCollector {
-      onStreamFinished: if (text.trim()) root.error = text.trim().slice(0, 400)
+      onStreamFinished: if (text.trim()) console.warn(text.trim())
     }
     onExited: function(exitCode) {
-      if (exitCode !== 0) root.error = "The monitor session ended unexpectedly."
+      root.monitorReady = false
+      if (exitCode !== 0 || root.pendingCommands.length) {
+        root.pendingCommands = []
+        root.monitorError = "The monitor session ended unexpectedly."
+        root.monitorsChanged()
+      }
     }
   }
 
