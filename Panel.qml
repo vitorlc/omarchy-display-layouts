@@ -29,7 +29,6 @@ Panel {
   property bool resolutionPicker: false
   property string resolutionOutput: ""
   property string actionError: ""
-  property var commandQueue: []
 
   readonly property string activeLayout: Model.currentLayout(displays)
   readonly property var internalDisplay: Model.findInternal(displays)
@@ -99,18 +98,13 @@ Panel {
 
   function runCommands(commands) {
     if (!commands || !commands.length) return
+    if (!lidService) {
+      actionError = strings.t("command.error")
+      return
+    }
     actionError = ""
-    commandQueue = commandQueue.concat(commands)
-    runNextCommand()
+    lidService.runCommands(commands)
   }
-
-  function runNextCommand() {
-    if (commandProc.running || !commandQueue.length) return
-    commandProc.command = commandQueue[0]
-    commandQueue = commandQueue.slice(1)
-    commandProc.running = true
-  }
-
   function enqueue(expressions) {
     var commands = []
     for (var i = 0; i < expressions.length; i++)
@@ -178,6 +172,7 @@ Panel {
     for (var i = 0; i < resolutions.length; i++) {
       if (resolutions[i].mode !== mode) continue
       enqueue([Model.monitorEval(resolutionOutput, { mode: mode })])
+      closeResolutions()
       return
     }
   }
@@ -613,23 +608,19 @@ Panel {
   }
 
   Process {
-    id: commandProc
-    stdout: StdioCollector { waitForEnd: true }
-    stderr: StdioCollector { waitForEnd: true }
-    onExited: function(exitCode) {
-      if (exitCode !== 0) root.actionError = stderr.text.trim() || strings.t("command.error")
-      if (root.resolutionPicker && root.commandQueue.length === 0) root.closeResolutions()
-      if (root.commandQueue.length) root.runNextCommand()
-      else refreshTimer.restart()
-    }
-  }
-
-  Process {
     id: stateProc
     command: ["hyprctl", "monitors", "all", "-j"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.displays = Model.parseDisplays(text)
+    }
+  }
+
+  Connections {
+    target: root.lidService
+    function onMonitorsChanged() {
+      root.actionError = root.lidService.monitorError
+      refreshTimer.restart()
     }
   }
 
